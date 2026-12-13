@@ -4,7 +4,6 @@ import { App, Modal, Notice, Plugin, PluginSettingTab, Setting, TAbstractFile, T
 import {
   DISABLE_PROPERTY,
   RULE_LABELS,
-  SKIP_TEXT,
   folderOf,
   normalizeFolder,
   plan,
@@ -16,6 +15,7 @@ import {
   undoSteps,
 } from './src/rules.ts';
 import { hasPlaceholders } from './src/template.ts';
+import { t as tr } from './src/i18n.ts';
 import type { Move, NoteInfo, Plan, Rule, RuleType } from './src/rules.ts';
 import { moreDefinitions, renderMore } from './src/more-link.ts';
 
@@ -81,9 +81,9 @@ function describeRule(rule: Rule): string {
     case 'property':
       return `${rule.property}${rule.value ? ` = ${rule.value}` : ''} → ${dest}`;
     case 'title':
-      return `title /${rule.value}/ → ${dest}`;
+      return tr('rule.describeTitle', { value: rule.value, dest });
     case 'path':
-      return `path /${rule.value}/ → ${dest}`;
+      return tr('rule.describePath', { value: rule.value, dest });
   }
 }
 
@@ -107,7 +107,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
 
     this.addCommand({
       id: 'move-active',
-      name: 'Move this note by the rules',
+      name: tr('command.moveActive'),
       icon: 'folder-input',
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
@@ -118,7 +118,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
     });
     this.addCommand({
       id: 'move-folder',
-      name: 'Preview moves for the notes in this folder',
+      name: tr('command.previewFolder'),
       icon: 'folder-tree',
       checkCallback: (checking) => {
         const folder = this.app.workspace.getActiveFile()?.parent;
@@ -129,13 +129,13 @@ export default class NoteMoverRulesPlugin extends Plugin {
     });
     this.addCommand({
       id: 'move-all',
-      name: 'Preview moves for every note',
+      name: tr('command.previewAll'),
       icon: 'folders',
       callback: () => this.preview(this.app.vault.getRoot()),
     });
     this.addCommand({
       id: 'undo',
-      name: 'Undo the last move',
+      name: tr('command.undo'),
       icon: 'undo-2',
       checkCallback: (checking) => {
         if (!this.history.length) return false;
@@ -147,7 +147,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {
         if (!(file instanceof TFolder)) return;
-        menu.addItem((item) => item.setTitle('Move notes by the rules').setIcon('folder-input').onClick(() => this.preview(file)));
+        menu.addItem((item) => item.setTitle(tr('menu.moveFolder')).setIcon('folder-input').onClick(() => this.preview(file)));
       }),
     );
 
@@ -207,8 +207,8 @@ export default class NoteMoverRulesPlugin extends Plugin {
     if (!file || file.extension !== 'md' || !hasPlaceholders(rule.destination)) return null;
     const note = this.noteInfo(file);
     const r = resolveDestination(note, rule, formatDate);
-    const out = 'folder' in r ? r.folder || '/' : 'empty' in r ? `skipped: empty ${r.empty}` : r.invalid;
-    return `For “${file.basename}”: ${out}${ruleMatches(note, rule) ? '' : ' (the note does not match this rule)'}`;
+    const out = 'folder' in r ? r.folder || '/' : 'empty' in r ? tr('skip.emptyNamed', { name: r.empty }) : r.invalid;
+    return tr('example.line', { name: file.basename, result: out, note: ruleMatches(note, rule) ? '' : tr('example.mismatch') });
   }
 
   /** Every path in the vault, lowercased: a move onto `a.md` also collides with `A.md` on case-insensitive file systems. */
@@ -232,14 +232,14 @@ export default class NoteMoverRulesPlugin extends Plugin {
   /** Opens the preview for every note in the folder. */
   preview(folder: TFolder) {
     if (!this.settings.rules.length) {
-      new Notice('Add a rule in the settings first.');
+      new Notice(tr('notice.addRule'));
       return;
     }
     const plans = this.planFor(this.notesIn(folder));
     const moves = plans.filter((p): p is Extract<Plan, { status: 'move' }> => p.status === 'move');
     const conflicts = plans.filter((p): p is Extract<Plan, { status: 'skip' }> => p.status === 'skip' && (p.reason === 'conflict' || p.reason === 'unstable' || p.reason === 'empty' || p.reason === 'invalid'));
     if (!moves.length && !conflicts.length) {
-      new Notice('No notes to move: none matches a rule outside its folder.');
+      new Notice(tr('notice.nothingToMove'));
       return;
     }
     new PreviewModal(this.app, moves, conflicts, this.settings.createFolders, (chosen) => void this.run(chosen)).open();
@@ -252,7 +252,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
     if (p.status === 'move') {
       await this.run([p]);
     } else if (explain) {
-      new Notice(`“${files[0]?.basename ?? ''}” stays: ${skipText(p.reason, p.detail)}.`);
+      new Notice(tr('notice.stays', { name: files[0]?.basename ?? '', reason: skipText(p.reason, p.detail) }));
     }
   }
 
@@ -269,19 +269,19 @@ export default class NoteMoverRulesPlugin extends Plugin {
       const file = this.app.vault.getFileByPath(p.from);
       if (!file) continue;
       if (this.app.vault.getAbstractFileByPath(p.to)) {
-        problems.push(`“${file.basename}”: a note with that name is already in ${folderOf(p.to) || 'the vault root'}.`);
+        problems.push(tr('problem.conflict', { name: file.basename, folder: folderOf(p.to) || tr('place.root') }));
         continue;
       }
       try {
         if (!(await this.ensureFolder(folderOf(p.to)))) {
-          problems.push(`“${file.basename}”: the folder ${folderOf(p.to)} does not exist.`);
+          problems.push(tr('problem.folderMissing', { name: file.basename, folder: folderOf(p.to) }));
           continue;
         }
         this.moving.add(p.to);
         await this.app.fileManager.renameFile(file, p.to);
         done.push({ from: p.from, to: p.to });
       } catch (e) {
-        problems.push(`“${file.basename}”: ${e instanceof Error ? e.message : String(e)}`);
+        problems.push(tr('problem.error', { name: file.basename, message: e instanceof Error ? e.message : String(e) }));
       } finally {
         this.moving.delete(p.to);
       }
@@ -296,9 +296,9 @@ export default class NoteMoverRulesPlugin extends Plugin {
 
   private report(done: Move[], problems: string[]) {
     const parts: string[] = [];
-    if (done.length === 1 && done[0]) parts.push(`Moved “${done[0].to.slice(done[0].to.lastIndexOf('/') + 1)}” to ${folderOf(done[0].to) || 'the vault root'}.`);
-    else if (done.length) parts.push(`Moved ${done.length} notes. Run “Undo the last move” to put them back.`);
-    if (problems.length) parts.push(`${problems.length} not moved:\n${problems.slice(0, 5).join('\n')}${problems.length > 5 ? '\n…' : ''}`);
+    if (done.length === 1 && done[0]) parts.push(tr('notice.movedOne', { name: done[0].to.slice(done[0].to.lastIndexOf('/') + 1), folder: folderOf(done[0].to) || tr('place.root') }));
+    else if (done.length) parts.push(tr('notice.movedMany', { count: done.length, command: tr('command.undo') }));
+    if (problems.length) parts.push(`${tr('notice.notMoved', { count: problems.length })}\n${problems.slice(0, 5).join('\n')}${problems.length > 5 ? '\n…' : ''}`);
     if (parts.length) new Notice(parts.join('\n'), problems.length ? 8000 : 5000);
   }
 
@@ -341,7 +341,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
         this.moving.delete(s.from);
       }
     }
-    new Notice(`Put ${back} ${back === 1 ? 'note' : 'notes'} back.${stayed ? ` ${stayed} could not go back: moved or replaced since.` : ''}`);
+    new Notice(`${tr(back === 1 ? 'notice.putBackOne' : 'notice.putBackMany', { count: back })}${stayed ? ` ${tr('notice.couldNotGoBack', { count: stayed })}` : ''}`);
   }
 
   /** Waits for the note to settle, then moves it if a rule says so. */
@@ -369,7 +369,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
       const key = `${p.from}|${p.to}`;
       if (!this.warned.has(key)) {
         this.warned.add(key);
-        new Notice(`“${file.basename}” was not moved: ${SKIP_TEXT.conflict} in ${folderOf(p.to) || 'the vault root'}.`);
+        new Notice(tr('notice.conflictAuto', { name: file.basename, folder: folderOf(p.to) || tr('place.root') }));
       }
     }
   }
@@ -392,7 +392,7 @@ class PreviewModal extends Modal {
 
   onOpen() {
     this.modalEl.addClass('note-mover-rules-modal');
-    this.setTitle('Move notes by the rules');
+    this.setTitle(tr('preview.title'));
     this.draw();
   }
 
@@ -414,27 +414,27 @@ class PreviewModal extends Modal {
       text.createDiv({ text: m.from, cls: 'note-mover-rules-from' });
       const folder = folderOf(m.to);
       const isNew = folder !== '' && !known.has(folder);
-      text.createDiv({ text: `→ ${folder || 'vault root'}${isNew ? (this.createFolders ? ' (new folder)' : ' (folder missing: will not move)') : ''}`, cls: 'note-mover-rules-to' });
+      text.createDiv({ text: `→ ${folder || tr('place.rootShort')}${isNew ? (this.createFolders ? tr('preview.newFolder') : tr('preview.folderMissing')) : ''}`, cls: 'note-mover-rules-to' });
     }
     if (this.conflicts.length) {
-      contentEl.createEl('h4', { text: `Will stay (${this.conflicts.length})` });
+      contentEl.createEl('h4', { text: tr('preview.willStay', { count: this.conflicts.length }) });
       const stay = contentEl.createEl('ul', { cls: 'note-mover-rules-stay' });
       for (const c of this.conflicts) stay.createEl('li', { text: `${c.from}${c.to ? ` → ${c.to}` : ''}: ${skipText(c.reason, c.detail)}` });
     }
     const always = (this.app.vault as unknown as { getConfig?: (key: string) => unknown }).getConfig?.('alwaysUpdateLinks') === true;
     contentEl.createEl('p', {
       text: always
-        ? 'Links to moved notes are updated.'
-        : 'Obsidian will ask whether to update links, once per note that has links to it, after that note has moved. Turn on “Automatically update internal links” in Settings → Files and links first to move everything in one go.',
+        ? tr('preview.linksUpdated')
+        : tr('preview.linksAsk'),
       cls: always ? 'setting-item-description' : 'note-mover-rules-problem',
     });
     const footer = contentEl.createDiv({ cls: 'modal-button-container' });
-    const all = footer.createEl('button', { text: 'Select all' });
+    const all = footer.createEl('button', { text: tr('preview.selectAll') });
     all.addEventListener('click', () => {
       this.chosen = new Set(this.moves.map((m) => m.from));
       this.draw();
     });
-    const none = footer.createEl('button', { text: 'Select none' });
+    const none = footer.createEl('button', { text: tr('preview.selectNone') });
     none.addEventListener('click', () => {
       this.chosen.clear();
       this.draw();
@@ -445,7 +445,7 @@ class PreviewModal extends Modal {
       this.close();
       if (chosen.length) this.onConfirm(chosen);
     });
-    footer.createEl('button', { text: 'Cancel' }).addEventListener('click', () => this.close());
+    footer.createEl('button', { text: tr('preview.cancel') }).addEventListener('click', () => this.close());
     this.refresh();
   }
 
@@ -454,7 +454,7 @@ class PreviewModal extends Modal {
   private refresh() {
     if (!this.go) return;
     const n = this.chosen.size;
-    this.go.setText(`Move ${n} ${n === 1 ? 'note' : 'notes'}`);
+    this.go.setText(tr(n === 1 ? 'preview.moveOne' : 'preview.moveMany', { count: n }));
     this.go.disabled = n === 0;
   }
 
@@ -464,19 +464,10 @@ class PreviewModal extends Modal {
 }
 
 const TEXT = {
-  autoMove: {
-    name: 'Move notes by themselves',
-    desc: 'When a note is edited or renamed and now matches a rule, move it two seconds later. Off: notes move only with the commands. The undo command takes it back, and that note is not moved by itself again. Turn on “Automatically update internal links” in Settings → Files and links, or Obsidian asks about links after every move.',
-  },
-  createFolders: {
-    name: 'Create missing folders',
-    desc: 'When a destination folder does not exist, create it. Off: the note stays and you are told.',
-  },
-  excluded: { name: 'Never move notes in these folders', desc: 'One folder per line. Subfolders are included.' },
-  rules: {
-    name: 'Rules',
-    desc: `A note goes to the folder of the first rule that matches it, checked from the top. A note already inside that folder stays. A note with ${DISABLE_PROPERTY}: disable in its properties is never moved. Titles and paths use regular expressions, ignoring case.`,
-  },
+  autoMove: { name: tr('setting.autoMove.name'), desc: tr('setting.autoMove.desc') },
+  createFolders: { name: tr('setting.createFolders.name'), desc: tr('setting.createFolders.desc') },
+  excluded: { name: tr('setting.excluded.name'), desc: tr('setting.excluded.desc') },
+  rules: { name: tr('setting.rules.name'), desc: tr('setting.rules.desc', { setting: `${DISABLE_PROPERTY}: disable` }) },
 };
 
 class NoteMoverSettingTab extends PluginSettingTab {
@@ -497,18 +488,18 @@ class NoteMoverSettingTab extends PluginSettingTab {
       {
         type: 'list',
         heading: TEXT.rules.name,
-        emptyState: 'No rules yet. Press + to add one.',
+        emptyState: tr('setting.rules.empty'),
         items: s.rules.map((rule, i) => ({
-          name: `Rule ${i + 1}`,
+          name: tr('setting.rule', { number: i + 1 }),
           render: (setting: Setting) => this.drawRule(setting, rule, i),
         })),
-        addItem: { name: 'Add rule', action: () => void this.addRule() },
+        addItem: { name: tr('setting.addRule'), action: () => void this.addRule() },
         onDelete: (i: number) => void this.removeRule(i),
         onReorder: (from: number, to: number) => void this.reorder(from, to),
       },
       {
         type: 'group',
-        heading: 'Moving',
+        heading: tr('setting.heading.moving'),
         items: [
           { ...TEXT.autoMove, control: { type: 'toggle', key: 'autoMove', defaultValue: d.autoMove } },
           { ...TEXT.createFolders, control: { type: 'toggle', key: 'createFolders', defaultValue: d.createFolders } },
@@ -580,9 +571,9 @@ class NoteMoverSettingTab extends PluginSettingTab {
       this.drawRule(setting, rule, i);
       this.legacyButtons(setting, i);
     });
-    new Setting(containerEl).addButton((b) => b.setButtonText('Add rule').setCta().onClick(() => void this.addRule()));
+    new Setting(containerEl).addButton((b) => b.setButtonText(tr('setting.addRule')).setCta().onClick(() => void this.addRule()));
 
-    new Setting(containerEl).setName('Moving').setHeading();
+    new Setting(containerEl).setName(tr('setting.heading.moving')).setHeading();
     new Setting(containerEl)
       .setName(TEXT.autoMove.name)
       .setDesc(TEXT.autoMove.desc)
@@ -609,28 +600,28 @@ class NoteMoverSettingTab extends PluginSettingTab {
     setting.addExtraButton((b) =>
       b
         .setIcon('arrow-up')
-        .setTooltip('Move up')
+        .setTooltip(tr('setting.moveUp'))
         .setDisabled(index === 0)
         .onClick(() => void this.reorder(index, index - 1)),
     );
     setting.addExtraButton((b) =>
       b
         .setIcon('arrow-down')
-        .setTooltip('Move down')
+        .setTooltip(tr('setting.moveDown'))
         .setDisabled(index === last)
         .onClick(() => void this.reorder(index, index + 1)),
     );
     setting.addExtraButton((b) =>
       b
         .setIcon('trash')
-        .setTooltip('Delete rule')
+        .setTooltip(tr('setting.deleteRule'))
         .onClick(() => void this.removeRule(index)),
     );
   }
 
   private drawRule(setting: Setting, rule: Rule, index: number) {
     const save = () => this.plugin.saveSettings();
-    setting.setName(`Rule ${index + 1}`);
+    setting.setName(tr('setting.rule', { number: index + 1 }));
     setting.settingEl.addClass('note-mover-rules-rule');
     const show = () => {
       const problem = ruleProblem(rule);
@@ -657,7 +648,7 @@ class NoteMoverSettingTab extends PluginSettingTab {
     );
     if (rule.type === 'property') {
       setting.addText((t) => {
-        t.setPlaceholder('Property')
+        t.setPlaceholder(tr('setting.placeholder.property'))
           .setValue(rule.property)
           .onChange(async (v) => {
             rule.property = v;
@@ -668,7 +659,7 @@ class NoteMoverSettingTab extends PluginSettingTab {
       });
     }
     setting.addText((t) => {
-      t.setPlaceholder(rule.type === 'tag' ? '#project' : rule.type === 'property' ? 'Value (any)' : '^\\d{4}-\\d{2}-\\d{2}')
+      t.setPlaceholder(rule.type === 'tag' ? '#project' : rule.type === 'property' ? tr('setting.placeholder.value') : '^\\d{4}-\\d{2}-\\d{2}')
         .setValue(rule.value)
         .onChange(async (v) => {
           rule.value = v;
@@ -678,7 +669,7 @@ class NoteMoverSettingTab extends PluginSettingTab {
       t.inputEl.addClass('note-mover-rules-input');
     });
     setting.addText((t) => {
-      t.setPlaceholder('Folder')
+      t.setPlaceholder(tr('setting.placeholder.folder'))
         .setValue(rule.destination)
         .onChange(async (v) => {
           rule.destination = v;
@@ -691,7 +682,7 @@ class NoteMoverSettingTab extends PluginSettingTab {
     let dateInput: HTMLInputElement | null = null;
     const syncDate = () => dateInput?.toggleClass('note-mover-rules-hidden', !rule.destination.includes('{{date'));
     setting.addText((t) => {
-      t.setPlaceholder('Date from property (default: created)')
+      t.setPlaceholder(tr('setting.placeholder.dateProperty'))
         .setValue(rule.dateProperty ?? '')
         .onChange(async (v) => {
           rule.dateProperty = v;

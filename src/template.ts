@@ -1,6 +1,8 @@
 // Destination folders built from the note: `Journal/{{date:YYYY/MM}}`, `Projects/{{property:project}}`.
 // Pure logic: the date formatter is passed in (the plugin gives it the app's `moment`).
 
+import { t as tr } from './i18n.ts';
+
 export type Token =
   | { kind: 'text'; text: string }
   | { kind: 'date'; format: string; raw: string }
@@ -46,7 +48,7 @@ export function parseTemplate(src: string): ParsedTemplate {
   let error: string | null = null;
   const text = (t: string) => {
     if (t === '') return;
-    if (t.includes('{{') || t.includes('}}')) error ??= 'A {{ is not closed.';
+    if (t.includes('{{') || t.includes('}}')) error ??= tr('template.unclosed', { braces: '{{' });
     tokens.push({ kind: 'text', text: t });
   };
   for (let m = re.exec(src); m; m = re.exec(src)) {
@@ -58,15 +60,15 @@ export function parseTemplate(src: string): ParsedTemplate {
     const key = (colon < 0 ? inner : inner.slice(0, colon)).trim().toLowerCase();
     const arg = colon < 0 ? null : inner.slice(colon + 1).trim();
     if (key === 'date') {
-      if (!arg) error ??= '{{date:…}} needs a format, for example {{date:YYYY/MM}}.';
+      if (!arg) error ??= tr('template.needsFormat', { date: '{{date:…}}', example: '{{date:YYYY/MM}}' });
       tokens.push({ kind: 'date', format: arg ?? '', raw });
     } else if (key === 'property') {
-      if (!arg) error ??= '{{property:…}} needs a property name, for example {{property:project}}.';
+      if (!arg) error ??= tr('template.needsProperty', { property: '{{property:…}}', example: '{{property:project}}' });
       tokens.push({ kind: 'property', name: arg ?? '', raw });
     } else if ((key === 'tag' || key === 'title' || key === 'parent') && arg === null) {
       tokens.push({ kind: key, raw });
     } else {
-      error ??= `Unknown placeholder ${raw}. Use {{date:…}}, {{property:…}}, {{tag}}, {{title}} or {{parent}}.`;
+      error ??= tr('template.unknown', { raw, date: '{{date:…}}', property: '{{property:…}}', tag: '{{tag}}', title: '{{title}}', parent: '{{parent}}' });
       tokens.push({ kind: 'text', text: '' });
     }
   }
@@ -143,7 +145,7 @@ export function templateProblem(src: string, normalize: (path: string) => string
   const parsed = parseTemplate(src);
   if (parsed.error) return parsed.error;
   const stand = parsed.tokens.map((t) => (t.kind === 'text' ? t.text : 'x')).join('');
-  return normalize(stand) === null ? 'The destination is not a valid folder path.' : null;
+  return normalize(stand) === null ? tr('problem.invalidFolder') : null;
 }
 
 /**
@@ -180,5 +182,5 @@ export function resolveTemplate(src: string, ctx: TemplateContext, normalize: (p
     out += part;
   }
   const folder = normalize(out);
-  return folder === null ? { invalid: 'The destination is not a valid folder path.' } : { folder };
+  return folder === null ? { invalid: tr('problem.invalidFolder') } : { folder };
 }

@@ -1,4 +1,5 @@
 // Pure logic: no `obsidian` import, so tests/ can run it under plain Node.
+import { t as tr } from './i18n.ts';
 import { hasPlaceholders, resolveTemplate, templateProblem } from './template.ts';
 import type { Resolved } from './template.ts';
 
@@ -40,10 +41,10 @@ export const DISABLE_PROPERTY = 'note-mover';
 const DISABLE_VALUES = ['disable', 'disabled', 'off', 'false', 'no'];
 
 export const RULE_LABELS: Record<RuleType, string> = {
-  tag: 'Tag',
-  property: 'Property',
-  title: 'Title matches',
-  path: 'Path matches',
+  tag: tr('rule.type.tag'),
+  property: tr('rule.type.property'),
+  title: tr('rule.type.title'),
+  path: tr('rule.type.path'),
 };
 
 export type SkipReason = 'excluded' | 'disabled' | 'no-rule' | 'in-place' | 'conflict' | 'unstable' | 'empty' | 'invalid';
@@ -136,16 +137,16 @@ export function ruleProblem(rule: Rule): string | null {
   if (hasPlaceholders(rule.destination)) {
     const problem = templateProblem(rule.destination, normalizeFolder);
     if (problem) return problem;
-  } else if (normalizeFolder(rule.destination) === null) return 'The destination is not a valid folder path.';
+  } else if (normalizeFolder(rule.destination) === null) return tr('problem.invalidFolder');
   switch (rule.type) {
     case 'tag':
-      return normalizeTag(rule.value) ? null : 'Enter a tag.';
+      return normalizeTag(rule.value) ? null : tr('problem.enterTag');
     case 'property':
-      return rule.property.trim() ? null : 'Enter a property name.';
+      return rule.property.trim() ? null : tr('problem.enterProperty');
     case 'title':
     case 'path':
-      if (!rule.value) return 'Enter a regular expression.';
-      return compileRegex(rule.value) ? null : 'The regular expression is not valid.';
+      if (!rule.value) return tr('problem.enterRegex');
+      return compileRegex(rule.value) ? null : tr('problem.badRegex');
   }
 }
 
@@ -221,7 +222,7 @@ function lastSegment(path: string): string {
 export function resolveDestination(note: NoteInfo, rule: Rule, formatDate?: PlanOptions['formatDate']): Resolved {
   if (!hasPlaceholders(rule.destination)) {
     const folder = normalizeFolder(rule.destination);
-    return folder === null ? { invalid: 'The destination is not a valid folder path.' } : { folder };
+    return folder === null ? { invalid: tr('problem.invalidFolder') } : { folder };
   }
   return resolveTemplate(
     rule.destination,
@@ -297,18 +298,18 @@ export function undoSteps(moves: Move[], exists: (path: string) => boolean): Und
 }
 
 export const SKIP_TEXT: Record<SkipReason, string> = {
-  excluded: 'in an excluded folder',
-  disabled: `has ${DISABLE_PROPERTY}: disable`,
-  'no-rule': 'matches no rule',
-  'in-place': 'already in its folder',
-  conflict: 'a note with that name is already there',
-  unstable: 'another rule would move it again from its new folder',
-  empty: 'skipped: empty placeholder',
-  invalid: 'the destination is not valid',
+  excluded: tr('skip.excluded'),
+  disabled: tr('skip.disabled', { setting: `${DISABLE_PROPERTY}: disable` }),
+  'no-rule': tr('skip.noRule'),
+  'in-place': tr('skip.inPlace'),
+  conflict: tr('skip.conflict'),
+  unstable: tr('skip.unstable'),
+  empty: tr('skip.empty'),
+  invalid: tr('skip.invalid'),
 };
 
 /** Why a note stays, with the placeholder that came out empty named. */
 export function skipText(reason: SkipReason, detail?: string): string {
-  if (reason === 'empty' && detail) return `skipped: empty ${detail}`;
+  if (reason === 'empty' && detail) return tr('skip.emptyNamed', { name: detail });
   return SKIP_TEXT[reason];
 }
