@@ -6,6 +6,8 @@ Move notes into folders by ordered rules on tags, properties, titles and paths, 
 
 Write the rules once and let them file your notes. Nothing moves until you ask (or turn on automatic moving), a bulk move shows you every move first, and every move can be undone.
 
+**Interface languages:** English, 简体中文, 日本語, 한국어, Español, Deutsch, Français, Português (Brasil) and Русский, following Obsidian's language setting. A translation that reads wrong? [Open an issue](https://github.com/perezamadorluisenrique-gif/note-mover-rules/issues/new/choose) with the text and what it should say.
+
 ## Rules
 
 A rule has a condition and a destination folder. A note goes to the folder of the **first rule that matches it**, checked from the top, so put the specific rules first.
