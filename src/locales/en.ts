@@ -71,6 +71,7 @@ const en = {
   'file.noFolder': 'No folder with that name.',
   'file.likeOne': 'Like “{a}”',
   'file.likeTwo': 'Like “{a}” and “{b}”',
+  'file.likeBefore': 'Where you last filed notes from “{folder}”',
   'file.byRule': 'By your rules',
   'file.alreadyHere': 'Notes like this one are already in its folder, {folder}.',
   'file.progress': '{number} of {count}',

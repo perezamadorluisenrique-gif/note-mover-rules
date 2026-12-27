@@ -62,6 +62,7 @@ const ja: Messages = {
   'file.noFolder': 'その名前のフォルダーはありません。',
   'file.likeOne': '「{a}」に似ています',
   'file.likeTwo': '「{a}」「{b}」に似ています',
+  'file.likeBefore': '前回「{folder}」のノートを整理した先',
   'file.byRule': '設定したルールによる',
   'file.alreadyHere': '似たノートは、すでに今のフォルダー（{folder}）にあります。',
   'file.progress': '{number} / {count}',
