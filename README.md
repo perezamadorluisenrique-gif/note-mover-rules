@@ -20,9 +20,11 @@ Run **File this note where similar notes are**. The plugin compares the note wit
 - If one of your rules matches the note, its folder comes first.
 - Every move can be undone, and a note you filed by hand is not moved by a rule until you restart Obsidian.
 
-How good is it? On 32 public vaults and collections of notes, hiding where each note was, the right folder came first for about 3 of every 4 notes and was among the three for almost 9 of 10. Notes that open a new topic are harder: on moves people had really made, it was first 6 times out of 10. That is why it asks instead of moving on its own.
+It also learns from what you do: where you filed the last notes from the same folder, with this command or by dragging them, which folders you are working in, folders named after a year or a month (`Journal/2026`), and folder names that appear in the note's title. A folder that already has a note with the same name is not proposed.
 
-There is no AI and nothing to train: it reads your notes the first time you use it each session, keeps the comparison in memory, and saves nothing.
+How good is it? It was measured on 176 moves that people had really made in 12 public collections of notes, none of them used to build it: the right folder came first almost 8 times out of 10 (4 or 5 before version 0.5.0) and was among the three more than 9 times out of 10. It varies a lot from one vault to another, and the first note of a new topic is harder: 7 out of 10. That is why it asks instead of moving on its own.
+
+There is no AI and nothing to train. It reads your notes the first time you use it each session and keeps the comparison in memory. The only thing it saves, with the plugin's settings in your vault, is the folders of the last 200 notes you moved by hand: from which one, to which one and when.
 
 ## Rules
 

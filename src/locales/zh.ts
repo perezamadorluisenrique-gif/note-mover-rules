@@ -62,6 +62,7 @@ const zh: Messages = {
   'file.noFolder': '没有该名称的文件夹。',
   'file.likeOne': '类似“{a}”',
   'file.likeTwo': '类似“{a}”和“{b}”',
+  'file.likeBefore': '你上次从“{folder}”归档笔记的位置',
   'file.byRule': '根据你的规则',
   'file.alreadyHere': '相似的笔记已经在它所在的文件夹 {folder} 中。',
   'file.progress': '第 {number} 个，共 {count} 个',

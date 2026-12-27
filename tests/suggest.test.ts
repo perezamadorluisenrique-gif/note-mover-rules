@@ -38,8 +38,8 @@ test('it says which notes it looked like, without folder or extension', () => {
 
 test('the notes linked with it count', () => {
   const index = indexOf(note('Inbox/Www.md'));
-  assert.equal(index.suggest('Inbox/Www.md', anywhere, new Set(['Projects/Apollo.md', 'Projects/Hermes.md']))[0]?.folder, 'Projects');
-  assert.equal(index.suggest('Inbox/Www.md', anywhere, new Set(['Meetings/2026-11-02 Design.md']))[0]?.folder, 'Meetings');
+  assert.equal(index.suggest('Inbox/Www.md', anywhere, { linked: new Set(['Projects/Apollo.md', 'Projects/Hermes.md']) })[0]?.folder, 'Projects');
+  assert.equal(index.suggest('Inbox/Www.md', anywhere, { linked: new Set(['Meetings/2026-11-02 Design.md']) })[0]?.folder, 'Meetings');
 });
 
 test('a folder that must not be proposed has no say', () => {
@@ -101,4 +101,50 @@ test('ten thousand notes answer quickly', () => {
 
 test('the excerpt reads as text', () => {
   assert.equal(plainText('## Plan\n- [ ] Call **Ann** about [[Projects/Apollo|Apollo]] and [the site](https://x.com)\n> `ok`'), 'Plan Call Ann about Apollo and the site ok');
+});
+
+const at = (day: number) => Date.UTC(2026, 11, day, 12);
+
+test('the last notes filed from the same folder count, and say so when nothing else does', () => {
+  const n = note('Inbox/ß.md', { text: 'xyzzy' });
+  const filed = [1, 2, 3].map((d) => ({ from: 'Inbox', to: 'Projects', at: at(d) }));
+  const [first, ...rest] = indexOf(n).suggest(n.path, anywhere, { filed });
+  assert.deepEqual([first?.folder, first?.before, first?.like], ['Projects', true, []]);
+  assert.equal(rest.length, 0);
+  // Filed from another folder, it says nothing about this one.
+  assert.deepEqual(indexOf(n).suggest(n.path, anywhere, { filed: filed.map((f) => ({ ...f, from: 'Elsewhere' })) }), []);
+});
+
+test('what the note says wins over where the last one went', () => {
+  const n = note('Inbox/Onion rings.md', { headings: ['Ingredients', 'Steps'], text: 'Fry the onion in a hot pan with garlic.' });
+  assert.equal(indexOf(n).suggest(n.path, anywhere, { filed: [{ from: 'Inbox', to: 'Projects', at: at(1) }, { from: 'Inbox', to: 'Recipes', at: at(2) }] })[0]?.folder, 'Recipes');
+});
+
+test('between folders that look the same, the one in use', () => {
+  const twins = ['A', 'B'].flatMap((f) => [1, 2].map((i) => note(`${f}/Budget ${f}${i}.md`, { text: 'budget quarter invoice' })));
+  const n = note('Inbox/New budget.md', { text: 'budget quarter invoice' });
+  for (const busy of ['A', 'B']) {
+    const times = (path: string) => ({ created: at(1), changed: path.startsWith(busy) ? at(20) : at(2) });
+    assert.equal(indexOf(n, ...twins).suggest(n.path, anywhere, { times })[0]?.folder, busy);
+  }
+});
+
+test('a folder of a year or a month gets the notes of that date', () => {
+  const years = ['2025', '2026'].flatMap((y) => [1, 2, 3].map((i) => note(`Journal/${y}/${y}-0${i}-10.md`, { text: 'today weather walk' })));
+  const months = ['2026-11', '2026-12'].flatMap((m) => [1, 2].map((i) => note(`Log/${m}/${m}-0${i}.md`, { text: 'log server disk' })));
+  const go = (n: NoteFacts) => indexOf(n, ...years, ...months).suggest(n.path, anywhere)[0]?.folder;
+  assert.equal(go(note('Inbox/2025-08-01.md', { text: 'today weather walk' })), 'Journal/2025');
+  assert.equal(go(note('Inbox/2026-08-01.md', { text: 'today weather walk' })), 'Journal/2026');
+  assert.equal(go(note('Inbox/Disk full.md', { text: 'log server disk', properties: { date: '2026-12-09' } })), 'Log/2026-12');
+});
+
+test('a folder that already has a note with that name is not proposed: it would not fit', () => {
+  const n = note('Inbox/tomato pasta.md', { tags: ['#food'], text: 'Boil the pasta, fry the garlic, add the tomato to the pan.' });
+  assert.ok(indexOf(n).suggest(n.path, anywhere).every((s) => s.folder !== 'Recipes'));
+});
+
+test('a title with the name of the folder', () => {
+  const extra = ['Garden', 'Kitchen'].map((f) => note(`${f}/${f === 'Garden' ? 'Roses' : 'Oven'}.md`, { text: 'things to buy this week' }));
+  const n = note('Inbox/Gardens to visit.md', { text: 'things to buy this week' });
+  assert.equal(indexOf(n, ...extra).suggest(n.path, anywhere)[0]?.folder, 'Garden');
 });

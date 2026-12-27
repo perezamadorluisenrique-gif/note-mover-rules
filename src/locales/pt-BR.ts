@@ -62,6 +62,7 @@ const ptBR: Messages = {
   'file.noFolder': 'Nenhuma pasta com esse nome.',
   'file.likeOne': 'Como “{a}”',
   'file.likeTwo': 'Como “{a}” e “{b}”',
+  'file.likeBefore': 'Onde você arquivou as últimas notas de “{folder}”',
   'file.byRule': 'Pelas suas regras',
   'file.alreadyHere': 'As notas parecidas já estão na pasta dela, {folder}.',
   'file.progress': '{number} de {count}',

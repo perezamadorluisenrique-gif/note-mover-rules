@@ -62,6 +62,7 @@ const de: Messages = {
   'file.noFolder': 'Kein Ordner mit diesem Namen.',
   'file.likeOne': 'Wie „{a}“',
   'file.likeTwo': 'Wie „{a}“ und „{b}“',
+  'file.likeBefore': 'Wo du zuletzt Notizen aus „{folder}“ abgelegt hast',
   'file.byRule': 'Nach deinen Regeln',
   'file.alreadyHere': 'Ähnliche Notizen liegen bereits in ihrem Ordner, {folder}.',
   'file.progress': '{number} von {count}',

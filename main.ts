@@ -35,6 +35,7 @@ import { hasPlaceholders } from './src/template.ts';
 import { t as tr } from './src/i18n.ts';
 import type { Move, NoteInfo, Plan, Rule, RuleType } from './src/rules.ts';
 import { NoteIndex, plainText } from './src/suggest.ts';
+import type { Filed, Surroundings } from './src/suggest.ts';
 import { moreDefinitions, renderMore } from './src/more-link.ts';
 
 interface NoteMoverSettings {
@@ -45,6 +46,8 @@ interface NoteMoverSettings {
   autoMove: boolean;
   /** Create the destination folder when it does not exist. */
   createFolders: boolean;
+  /** The last notes moved by hand, oldest first: they help to propose a folder. */
+  filed: Filed[];
 }
 
 const DEFAULT_SETTINGS: NoteMoverSettings = {
@@ -52,7 +55,11 @@ const DEFAULT_SETTINGS: NoteMoverSettings = {
   excluded: ['Templates'],
   autoMove: false,
   createFolders: true,
+  filed: [],
 };
+
+/** How many notes moved by hand are remembered. */
+const REMEMBERED = 200;
 
 /** Moving a note rewrites links in other notes, and those edits reach the metadata cache a little later: ignore them for this long (ms) after a move. */
 const SETTLE_MS = 5000;
@@ -221,8 +228,12 @@ export default class NoteMoverRulesPlugin extends Plugin {
         }),
       );
       this.registerEvent(
-        this.app.vault.on('rename', (file) => {
-          if (file instanceof TFile && !this.moving.has(file.path)) this.schedule(file);
+        this.app.vault.on('rename', (file, oldPath) => {
+          if (!(file instanceof TFile) || this.moving.has(file.path)) return;
+          // Dragged to another folder. A folder that is gone was itself renamed or moved: its notes were not filed.
+          const from = folderOf(oldPath);
+          if (file.extension === 'md' && from !== folderOf(file.path) && this.app.vault.getAbstractFileByPath(from || '/')) this.remember(from, folderOf(file.path));
+          this.schedule(file);
         }),
       );
     });
@@ -255,6 +266,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
     this.settings = { ...DEFAULT_SETTINGS, ...(data ?? {}) };
     if (!Array.isArray(this.settings.rules)) this.settings.rules = [];
     if (!Array.isArray(this.settings.excluded)) this.settings.excluded = [];
+    if (!Array.isArray(this.settings.filed)) this.settings.filed = [];
   }
 
   async saveSettings() {
@@ -366,6 +378,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
           if (!done.length) continue;
           // The user said where it goes: a rule does not take it away.
           this.settled.add(file);
+          this.remember(here, answer.folder);
           filed++;
         }
         i++;
@@ -376,22 +389,45 @@ export default class NoteMoverRulesPlugin extends Plugin {
     }
   }
 
+  private remember(from: string, to: string) {
+    if (to === '') return;
+    this.settings.filed = [...this.settings.filed, { from, to, at: Date.now() }].slice(-REMEMBERED);
+    void this.saveData(this.settings);
+  }
+
+  /** The note went back: it is not where notes from that folder go. */
+  private forget(from: string, to: string) {
+    const last = this.settings.filed.map((f) => f.from === from && f.to === to).lastIndexOf(true);
+    if (last < 0) return;
+    this.settings.filed = this.settings.filed.filter((_, i) => i !== last);
+    void this.saveData(this.settings);
+  }
+
   /** Up to three folders: the one a rule sends it to, then those where similar notes are. `home`: it is already with its kind. */
   private proposalsFor(file: TFile): { proposals: Proposal[]; home: boolean } {
     const here = folderOf(file.path);
     const inbox = this.newNotesFolder();
     const usable = (folder: string) => folder !== '' && folder !== inbox && !isExcluded(`${folder}/${file.name}`, this.settings.excluded);
-    const linked = this.linkedWith(file);
+    const around: Surroundings = {
+      linked: this.linkedWith(file),
+      times: (path) => {
+        const stat = this.app.vault.getFileByPath(path)?.stat;
+        return stat && { created: stat.ctime, changed: stat.mtime };
+      },
+      filed: this.settings.filed,
+    };
     const proposals: Proposal[] = [];
     const [ruled] = this.planFor([file]);
     if (ruled?.status === 'move') proposals.push({ folder: folderOf(ruled.to), why: tr('file.byRule') });
-    for (const s of this.index.suggest(file.path, (folder) => folder !== here && usable(folder), linked)) {
+    for (const s of this.index.suggest(file.path, (folder) => folder !== here && usable(folder), around)) {
       if (proposals.length >= PROPOSED) break;
       if (proposals.some((p) => p.folder === s.folder)) continue;
-      const [a = '', b] = s.like;
-      proposals.push({ folder: s.folder, why: b === undefined ? tr('file.likeOne', { a }) : tr('file.likeTwo', { a, b }) });
+      const [a, b] = s.like;
+      // Nothing in common with the notes there: it is proposed because of what was filed before.
+      const why = a === undefined ? tr('file.likeBefore', { folder: here.slice(here.lastIndexOf('/') + 1) }) : b === undefined ? tr('file.likeOne', { a }) : tr('file.likeTwo', { a, b });
+      proposals.push({ folder: s.folder, why });
     }
-    return { proposals, home: usable(here) && this.index.suggest(file.path, usable, linked)[0]?.folder === here };
+    return { proposals, home: usable(here) && this.index.suggest(file.path, usable, around)[0]?.folder === here };
   }
 
   /** The notes this one links to and those that link to it, as they are now: moving a note changes its path in all of them. */
@@ -557,6 +593,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
       try {
         await this.app.fileManager.renameFile(file, s.from);
         this.settled.add(file);
+        this.forget(folderOf(s.from), folderOf(s.to));
         back++;
       } catch {
         stayed++;

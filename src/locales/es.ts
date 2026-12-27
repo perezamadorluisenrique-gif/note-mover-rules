@@ -62,6 +62,7 @@ const es: Messages = {
   'file.noFolder': 'No hay ninguna carpeta con ese nombre.',
   'file.likeOne': 'Como «{a}»',
   'file.likeTwo': 'Como «{a}» y «{b}»',
+  'file.likeBefore': 'Donde archivaste las últimas notas de «{folder}»',
   'file.byRule': 'Por tus reglas',
   'file.alreadyHere': 'Las notas parecidas ya están en su carpeta, {folder}.',
   'file.progress': '{number} de {count}',

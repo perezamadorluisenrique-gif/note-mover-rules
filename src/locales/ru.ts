@@ -62,6 +62,7 @@ const ru: Messages = {
   'file.noFolder': 'Папки с таким именем нет.',
   'file.likeOne': 'Как «{a}»',
   'file.likeTwo': 'Как «{a}» и «{b}»',
+  'file.likeBefore': 'Куда вы убирали последние заметки из «{folder}»',
   'file.byRule': 'По вашим правилам',
   'file.alreadyHere': 'Похожие заметки уже лежат в её папке: {folder}.',
   'file.progress': '{number} из {count}',

@@ -62,6 +62,7 @@ const ko: Messages = {
   'file.noFolder': '해당 이름의 폴더가 없습니다.',
   'file.likeOne': '“{a}”와 비슷함',
   'file.likeTwo': '“{a}”, “{b}”와 비슷함',
+  'file.likeBefore': '지난번 “{folder}”의 노트를 정리한 곳',
   'file.byRule': '설정한 규칙에 따름',
   'file.alreadyHere': '비슷한 노트가 이미 현재 폴더({folder})에 있습니다.',
   'file.progress': '{number} / {count}',
