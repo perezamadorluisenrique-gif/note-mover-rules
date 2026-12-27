@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const ko: Messages = {
+  'command.fileNote': '비슷한 노트가 있는 폴더로 이 노트 옮기기',
+  'command.fileFolder': '이 폴더의 노트를 하나씩 정리',
   'command.moveActive': '규칙에 따라 이 노트 이동',
   'command.previewFolder': '이 폴더 안 노트의 이동 미리 보기',
   'command.previewAll': '모든 노트의 이동 미리 보기',
   'command.undo': '마지막 이동 되돌리기',
+  'menu.fileNote': '비슷한 노트가 있는 폴더로 옮기기',
+  'menu.fileFolder': '노트를 하나씩 정리',
   'menu.moveFolder': '규칙에 따라 노트 이동',
 
   'rule.type.tag': '태그',
@@ -50,6 +54,23 @@ const ko: Messages = {
   'problem.conflict': '“{name}”: {folder}에 같은 이름의 노트가 이미 있습니다.',
   'problem.folderMissing': '“{name}”: {folder} 폴더가 없습니다.',
   'problem.error': '“{name}”: {message}',
+
+  'file.placeholder': '{keys}을(를) 누르거나 입력해 모든 폴더 검색',
+  'file.placeholderEnter': '{keys} 다음 Enter, 또는 입력해 모든 폴더 검색',
+  'file.placeholderTap': '폴더를 누르거나 입력해 검색',
+  'file.placeholderNone': '아직 비슷한 노트가 없습니다. 입력해 폴더를 검색하세요',
+  'file.noFolder': '해당 이름의 폴더가 없습니다.',
+  'file.likeOne': '“{a}”와 비슷함',
+  'file.likeTwo': '“{a}”, “{b}”와 비슷함',
+  'file.byRule': '설정한 규칙에 따름',
+  'file.alreadyHere': '비슷한 노트가 이미 현재 폴더({folder})에 있습니다.',
+  'file.progress': '{number} / {count}',
+  'file.skip': '그대로 두기',
+  'file.create': '{folder} 폴더 만들기',
+  'notice.reading': '비교를 위해 노트를 읽는 중…',
+  'notice.nothingToFile': '이 폴더 바로 아래에는 노트가 없습니다.',
+  'notice.filedOne': '노트 {count}개를 정리했습니다.',
+  'notice.filedMany': '노트 {count}개를 정리했습니다. “{command}”으로 하나씩 되돌릴 수 있습니다.',
 
   'example.line': '“{name}”의 경우: {result}{note}',
   'example.mismatch': ' (이 노트는 이 규칙과 일치하지 않습니다)',

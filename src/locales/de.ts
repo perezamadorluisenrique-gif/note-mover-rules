@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const de: Messages = {
+  'command.fileNote': 'Diese Notiz bei ähnlichen Notizen ablegen',
+  'command.fileFolder': 'Die Notizen dieses Ordners nacheinander ablegen',
   'command.moveActive': 'Diese Notiz nach den Regeln verschieben',
   'command.previewFolder': 'Verschiebungen der Notizen in diesem Ordner anzeigen',
   'command.previewAll': 'Verschiebungen aller Notizen anzeigen',
   'command.undo': 'Letzte Verschiebung rückgängig machen',
+  'menu.fileNote': 'Bei ähnlichen Notizen ablegen',
+  'menu.fileFolder': 'Notizen nacheinander ablegen',
   'menu.moveFolder': 'Notizen nach den Regeln verschieben',
 
   'rule.type.tag': 'Tag',
@@ -50,6 +54,23 @@ const de: Messages = {
   'problem.conflict': '„{name}“: In {folder} gibt es bereits eine Notiz mit diesem Namen.',
   'problem.folderMissing': '„{name}“: Der Ordner {folder} existiert nicht.',
   'problem.error': '„{name}“: {message}',
+
+  'file.placeholder': '{keys} drücken oder tippen, um alle Ordner zu durchsuchen',
+  'file.placeholderEnter': '{keys} und Enter, oder tippen, um alle Ordner zu durchsuchen',
+  'file.placeholderTap': 'Ordner antippen oder tippen, um zu suchen',
+  'file.placeholderNone': 'Noch keine ähnlichen Notizen: tippen, um die Ordner zu durchsuchen',
+  'file.noFolder': 'Kein Ordner mit diesem Namen.',
+  'file.likeOne': 'Wie „{a}“',
+  'file.likeTwo': 'Wie „{a}“ und „{b}“',
+  'file.byRule': 'Nach deinen Regeln',
+  'file.alreadyHere': 'Ähnliche Notizen liegen bereits in ihrem Ordner, {folder}.',
+  'file.progress': '{number} von {count}',
+  'file.skip': 'Liegen lassen',
+  'file.create': 'Ordner {folder} erstellen',
+  'notice.reading': 'Notizen werden zum Vergleichen gelesen…',
+  'notice.nothingToFile': 'Direkt in diesem Ordner liegen keine Notizen.',
+  'notice.filedOne': '{count} Notiz abgelegt.',
+  'notice.filedMany': '{count} Notizen abgelegt. „{command}“ holt sie einzeln zurück.',
 
   'example.line': 'Für „{name}“: {result}{note}',
   'example.mismatch': ' (die Notiz entspricht dieser Regel nicht)',

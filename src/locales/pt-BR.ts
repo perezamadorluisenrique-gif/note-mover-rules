@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const ptBR: Messages = {
+  'command.fileNote': 'Arquivar esta nota junto das parecidas',
+  'command.fileFolder': 'Arquivar uma a uma as notas desta pasta',
   'command.moveActive': 'Mover esta nota pelas regras',
   'command.previewFolder': 'Visualizar as movimentações das notas desta pasta',
   'command.previewAll': 'Visualizar as movimentações de todas as notas',
   'command.undo': 'Desfazer a última movimentação',
+  'menu.fileNote': 'Arquivar junto das parecidas',
+  'menu.fileFolder': 'Arquivar as notas uma a uma',
   'menu.moveFolder': 'Mover notas pelas regras',
 
   'rule.type.tag': 'Tag',
@@ -50,6 +54,23 @@ const ptBR: Messages = {
   'problem.conflict': '“{name}”: já existe uma nota com esse nome em {folder}.',
   'problem.folderMissing': '“{name}”: a pasta {folder} não existe.',
   'problem.error': '“{name}”: {message}',
+
+  'file.placeholder': 'Pressione {keys}, ou digite para buscar em todas as pastas',
+  'file.placeholderEnter': '{keys} e Enter, ou digite para buscar em todas as pastas',
+  'file.placeholderTap': 'Toque em uma pasta, ou digite para buscar',
+  'file.placeholderNone': 'Ainda não há notas parecidas: digite para buscar a pasta',
+  'file.noFolder': 'Nenhuma pasta com esse nome.',
+  'file.likeOne': 'Como “{a}”',
+  'file.likeTwo': 'Como “{a}” e “{b}”',
+  'file.byRule': 'Pelas suas regras',
+  'file.alreadyHere': 'As notas parecidas já estão na pasta dela, {folder}.',
+  'file.progress': '{number} de {count}',
+  'file.skip': 'Deixar onde está',
+  'file.create': 'Criar a pasta {folder}',
+  'notice.reading': 'Lendo suas notas para compará-las…',
+  'notice.nothingToFile': 'Não há notas soltas nesta pasta.',
+  'notice.filedOne': '{count} nota arquivada.',
+  'notice.filedMany': '{count} notas arquivadas. “{command}” as devolve uma a uma.',
 
   'example.line': 'Para “{name}”: {result}{note}',
   'example.mismatch': ' (a nota não corresponde a esta regra)',

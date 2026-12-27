@@ -4,6 +4,12 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.4.0
+
+- New: **File this note where similar notes are**. No rules to write: it compares the open note with the rest of your vault (title, tags, properties, links and text), proposes up to three folders and says which notes it looked like. Press 1, 2 or 3, or type to search every folder or create one. Your own rules still come first.
+- New: **File the notes in this folder one by one**, for an inbox: each note with how it starts and its folders, one key each, 0 to leave it. Both are also in the file explorer's menu.
+- Undo steps back through the last 500 moves instead of 20.
+
 ## 0.3.0
 
 - The interface is translated into Chinese, Japanese, Korean, Spanish, German, French, Brazilian Portuguese and Russian, following Obsidian's language setting.

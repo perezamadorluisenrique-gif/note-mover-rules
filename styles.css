@@ -59,3 +59,58 @@
 .note-mover-rules-rule .note-mover-rules-input.note-mover-rules-hidden {
   display: none;
 }
+
+.note-mover-rules-file-head {
+  padding: var(--size-4-4) var(--size-4-4) var(--size-4-1);
+}
+
+.note-mover-rules-file-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-3);
+}
+
+.note-mover-rules-file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
+}
+
+.note-mover-rules-file-progress {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-mover-rules-file-detail,
+.note-mover-rules-file-why {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+.note-mover-rules-file-detail {
+  margin-top: var(--size-2-2);
+}
+
+.note-mover-rules-file-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-3);
+}
+
+.note-mover-rules-file-key {
+  flex: none;
+  min-width: 1.8em;
+  text-align: center;
+}
+
+.note-mover-rules-file-text {
+  min-width: 0;
+}
+
+.note-mover-rules-file-folder {
+  overflow-wrap: anywhere;
+}

@@ -159,7 +159,8 @@ export function folderOf(path: string): string {
   return i < 0 ? '' : path.slice(0, i);
 }
 
-function basenameOf(path: string): string {
+/** The note's name, without its folder or extension. */
+export function basenameOf(path: string): string {
   const name = fileName(path);
   const dot = name.lastIndexOf('.');
   return dot > 0 ? name.slice(0, dot) : name;

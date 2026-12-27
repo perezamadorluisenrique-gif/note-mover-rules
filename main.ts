@@ -1,10 +1,27 @@
-import type { SettingDefinitionItem } from 'obsidian';
-import { App, Modal, Notice, Plugin, PluginSettingTab, Setting, TAbstractFile, TFile, TFolder, getAllTags, moment } from 'obsidian';
+import type { SearchResult, SettingDefinitionItem } from 'obsidian';
+import {
+  App,
+  Modal,
+  Notice,
+  Platform,
+  Plugin,
+  PluginSettingTab,
+  Setting,
+  SuggestModal,
+  TAbstractFile,
+  TFile,
+  TFolder,
+  getAllTags,
+  moment,
+  prepareFuzzySearch,
+  renderResults,
+} from 'obsidian';
 
 import {
   DISABLE_PROPERTY,
   RULE_LABELS,
   folderOf,
+  isExcluded,
   normalizeFolder,
   plan,
   planBatch,
@@ -17,6 +34,7 @@ import {
 import { hasPlaceholders } from './src/template.ts';
 import { t as tr } from './src/i18n.ts';
 import type { Move, NoteInfo, Plan, Rule, RuleType } from './src/rules.ts';
+import { NoteIndex, plainText } from './src/suggest.ts';
 import { moreDefinitions, renderMore } from './src/more-link.ts';
 
 interface NoteMoverSettings {
@@ -40,10 +58,22 @@ const DEFAULT_SETTINGS: NoteMoverSettings = {
 const SETTLE_MS = 5000;
 
 /** How many batches the undo command can step back through. */
-const HISTORY = 20;
+const HISTORY = 500;
 
 /** After a note changes, wait this long (ms) before moving it, so a half-typed tag does not send it away. */
 const AUTO_DELAY_MS = 2000;
+
+/** Reading every note for the first time stops here (ms): the rest are compared by title, tags, properties and links, and read the next time. */
+const READ_MS = 4000;
+
+/** How many notes are read at the same time. */
+const READ_AT_ONCE = 50;
+
+/** Reading longer than this (ms) is announced. */
+const PATIENCE_MS = 500;
+
+/** How much of a note is shown when filing several, one after another. */
+const EXCERPT = 160;
 
 const RULE_TYPES: Record<RuleType, string> = RULE_LABELS;
 
@@ -91,8 +121,8 @@ export default class NoteMoverRulesPlugin extends Plugin {
   settings: NoteMoverSettings = { ...DEFAULT_SETTINGS };
   /** Batches that moved, newest last, for the undo command: an automatic move never hides an earlier batch. */
   history: Move[][] = [];
-  /** Notes put back by undo this session: automatic moving leaves them where they are. */
-  private undone = new Set<TFile>();
+  /** Notes put back by undo or filed by hand this session: automatic moving leaves them where they are. */
+  private settled = new Set<TFile>();
   /** Moves or undo in progress, and until when their side effects (link rewrites) count as noise. */
   private busy = 0;
   private quietUntil = 0;
@@ -100,11 +130,38 @@ export default class NoteMoverRulesPlugin extends Plugin {
   /** Paths this plugin is moving right now, so its own rename events do not start another pass. */
   private moving = new Set<string>();
   private warned = new Set<string>();
+  /** The notes as "File this note" compares them. Filled the first time it is used, and never saved. */
+  private index = new NoteIndex();
+  /** Whether the window that asks for a folder is open. */
+  private filing = false;
+  private readingRest = false;
 
   async onload() {
     await this.loadSettings();
     this.addSettingTab(new NoteMoverSettingTab(this.app, this));
 
+    this.addCommand({
+      id: 'file-note',
+      name: tr('command.fileNote'),
+      icon: 'folder-search',
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || file.extension !== 'md') return false;
+        if (!checking) void this.fileNotes([file]);
+        return true;
+      },
+    });
+    this.addCommand({
+      id: 'file-folder',
+      name: tr('command.fileFolder'),
+      icon: 'folder-sync',
+      checkCallback: (checking) => {
+        const folder = this.app.workspace.getActiveFile()?.parent;
+        if (!folder) return false;
+        if (!checking) void this.fileFolder(folder);
+        return true;
+      },
+    });
     this.addCommand({
       id: 'move-active',
       name: tr('command.moveActive'),
@@ -146,14 +203,23 @@ export default class NoteMoverRulesPlugin extends Plugin {
 
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {
+        if (file instanceof TFile && file.extension === 'md') {
+          menu.addItem((item) => item.setTitle(tr('menu.fileNote')).setIcon('folder-search').onClick(() => void this.fileNotes([file])));
+        }
         if (!(file instanceof TFolder)) return;
+        menu.addItem((item) => item.setTitle(tr('menu.fileFolder')).setIcon('folder-sync').onClick(() => void this.fileFolder(file)));
         menu.addItem((item) => item.setTitle(tr('menu.moveFolder')).setIcon('folder-input').onClick(() => this.preview(file)));
       }),
     );
 
     // Vault events for every file arrive while the vault loads; register once the layout is ready.
     this.app.workspace.onLayoutReady(() => {
-      this.registerEvent(this.app.metadataCache.on('changed', (file) => this.schedule(file)));
+      this.registerEvent(
+        this.app.metadataCache.on('changed', (file) => {
+          this.index.outdate(file.path);
+          this.schedule(file);
+        }),
+      );
       this.registerEvent(
         this.app.vault.on('rename', (file) => {
           if (file instanceof TFile && !this.moving.has(file.path)) this.schedule(file);
@@ -256,16 +322,173 @@ export default class NoteMoverRulesPlugin extends Plugin {
     }
   }
 
-  /** Moves each planned note with `renameFile`, so links to it update, and remembers the batch. */
-  async run(plans: Plan[]): Promise<Move[]> {
-    return this.quiet(() => this.runMoves(plans));
+  /** The notes right in the folder, one after another. Those in its subfolders are filed already. */
+  private async fileFolder(folder: TFolder) {
+    const files = folder.children.filter((f): f is TFile => f instanceof TFile && f.extension === 'md');
+    if (!files.length) {
+      new Notice(tr('notice.nothingToFile'));
+      return;
+    }
+    files.sort((a, b) => a.basename.localeCompare(b.basename, undefined, { numeric: true }));
+    await this.fileNotes(files, true);
   }
 
-  private async runMoves(plans: Plan[]): Promise<Move[]> {
+  /** Asks where each note goes, proposing the folders where similar notes are, and moves it there. */
+  private async fileNotes(files: TFile[], oneByOne = false) {
+    if (this.filing) return;
+    this.filing = true;
+    try {
+      let filed = 0;
+      for (let i = 0; i < files.length; ) {
+        const file = files[i];
+        // Moved or deleted while the window was open.
+        if (!file || !this.app.vault.getFileByPath(file.path)) {
+          i++;
+          continue;
+        }
+        await this.readNotes(file, i === 0 ? READ_MS : 0);
+        const { proposals, home } = this.proposalsFor(file);
+        const here = folderOf(file.path);
+        const answer = await askFolder(this.app, {
+          name: file.basename,
+          detail: oneByOne ? await this.excerpt(file) : home ? tr('file.alreadyHere', { folder: here }) : '',
+          proposals,
+          here,
+          folders: this.app.vault.getAllFolders(true).map((f) => (f.isRoot() ? '' : f.path)),
+          newFolder: this.settings.createFolders ? (typed) => normalizeFolder(typed) : null,
+          progress: oneByOne ? { number: i + 1, count: files.length } : null,
+        });
+        if (answer === null) break;
+        if (answer !== 'skip') {
+          const to = answer.folder ? `${answer.folder}/${file.name}` : file.name;
+          const done = await this.quiet(() => this.runMoves([{ from: file.path, to }]));
+          // It could not go there, and a notice says why: ask again.
+          if (!done.length) continue;
+          // The user said where it goes: a rule does not take it away.
+          this.settled.add(file);
+          filed++;
+        }
+        i++;
+      }
+      if (oneByOne && filed) new Notice(filed === 1 ? tr('notice.filedOne', { count: filed }) : tr('notice.filedMany', { count: filed, command: tr('command.undo') }));
+    } finally {
+      this.filing = false;
+    }
+  }
+
+  /** Up to three folders: the one a rule sends it to, then those where similar notes are. `home`: it is already with its kind. */
+  private proposalsFor(file: TFile): { proposals: Proposal[]; home: boolean } {
+    const here = folderOf(file.path);
+    const inbox = this.newNotesFolder();
+    const usable = (folder: string) => folder !== '' && folder !== inbox && !isExcluded(`${folder}/${file.name}`, this.settings.excluded);
+    const linked = this.linkedWith(file);
+    const proposals: Proposal[] = [];
+    const [ruled] = this.planFor([file]);
+    if (ruled?.status === 'move') proposals.push({ folder: folderOf(ruled.to), why: tr('file.byRule') });
+    for (const s of this.index.suggest(file.path, (folder) => folder !== here && usable(folder), linked)) {
+      if (proposals.length >= PROPOSED) break;
+      if (proposals.some((p) => p.folder === s.folder)) continue;
+      const [a = '', b] = s.like;
+      proposals.push({ folder: s.folder, why: b === undefined ? tr('file.likeOne', { a }) : tr('file.likeTwo', { a, b }) });
+    }
+    return { proposals, home: usable(here) && this.index.suggest(file.path, usable, linked)[0]?.folder === here };
+  }
+
+  /** The notes this one links to and those that link to it, as they are now: moving a note changes its path in all of them. */
+  private linkedWith(file: TFile): Set<string> {
+    const links = this.app.metadataCache.resolvedLinks;
+    const linked = new Set(Object.keys(links[file.path] ?? {}));
+    for (const [from, to] of Object.entries(links)) if (file.path in to) linked.add(from);
+    return linked;
+  }
+
+  /** Where Obsidian puts new notes, when that is one folder: notes wait there to be filed, so it is never the answer. */
+  private newNotesFolder(): string | null {
+    const get = (key: string) => (this.app.vault as unknown as { getConfig?: (key: string) => unknown }).getConfig?.(key);
+    const folder = get('newFileLocation') === 'folder' ? get('newFileFolderPath') : null;
+    return typeof folder === 'string' ? normalizeFolder(folder) : null;
+  }
+
+  /** The notes whose text has not been read since they changed, the latest first. */
+  private unread(): TFile[] {
+    return this.app.vault
+      .getMarkdownFiles()
+      .filter((f) => !this.index.has(f.path, `${f.stat.mtime}`))
+      .sort((a, b) => b.stat.mtime - a.stat.mtime);
+  }
+
+  /**
+   * Brings the index up to date with the vault. The first time it reads every
+   * note, for `budget` milliseconds at most; later, only what changed. What is
+   * left is compared without its text, and read while the window is open.
+   */
+  private async readNotes(first: TFile, budget: number) {
+    this.index.keep(new Set(this.app.vault.getMarkdownFiles().map((f) => f.path)));
+    const unread = this.unread().filter((f) => f !== first);
+    const start = Date.now();
+    let notice: Notice | null = null;
+    await this.indexNote(first, true);
+    for (let i = 0; i < unread.length; i += READ_AT_ONCE) {
+      const spent = Date.now() - start;
+      if (spent > PATIENCE_MS) notice ??= new Notice(tr('notice.reading'), 0);
+      await Promise.all(unread.slice(i, i + READ_AT_ONCE).map((file) => this.indexNote(file, spent < budget)));
+    }
+    notice?.hide();
+    void this.readRest();
+  }
+
+  /** Reads what is left, a few at a time, as long as notes are being filed. */
+  private async readRest() {
+    if (this.readingRest) return;
+    this.readingRest = true;
+    try {
+      for (const file of this.unread()) {
+        if (!this.filing) return;
+        await this.indexNote(file, true);
+      }
+    } finally {
+      this.readingRest = false;
+    }
+  }
+
+  private async indexNote(file: TFile, read: boolean) {
+    // Without its text it says less than what is known of it from before.
+    if (!read && this.index.knows(file.path)) return;
+    const { path } = file;
+    const mtime = file.stat.mtime;
+    const text = read ? await this.app.vault.cachedRead(file).catch(() => '') : '';
+    const cache = this.app.metadataCache.getFileCache(file);
+    const { tags, properties } = this.noteInfo(file);
+    this.index.set(
+      {
+        path,
+        tags,
+        properties,
+        headings: (cache?.headings ?? []).map((h) => h.heading),
+        links: Object.keys(this.app.metadataCache.resolvedLinks[path] ?? {}),
+        text,
+      },
+      // Obsidian has not looked at it yet: read it again the next time.
+      read && cache ? `${mtime}` : '',
+    );
+  }
+
+  /** How the note starts, to tell what it is without opening it. */
+  private async excerpt(file: TFile): Promise<string> {
+    const text = await this.app.vault.cachedRead(file).catch(() => '');
+    const body = plainText(text.slice(this.app.metadataCache.getFileCache(file)?.frontmatterPosition?.end.offset ?? 0));
+    return body.length > EXCERPT ? `${body.slice(0, EXCERPT).trim()}…` : body;
+  }
+
+  /** Moves each planned note with `renameFile`, so links to it update, and remembers the batch. */
+  async run(plans: Plan[]): Promise<Move[]> {
+    return this.quiet(() => this.runMoves(plans.filter((p) => p.status === 'move')));
+  }
+
+  private async runMoves(plans: Move[]): Promise<Move[]> {
     const done: Move[] = [];
     const problems: string[] = [];
     for (const p of plans) {
-      if (p.status !== 'move') continue;
       const file = this.app.vault.getFileByPath(p.from);
       if (!file) continue;
       if (this.app.vault.getAbstractFileByPath(p.to)) {
@@ -333,7 +556,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
       this.moving.add(s.from);
       try {
         await this.app.fileManager.renameFile(file, s.from);
-        this.undone.add(file);
+        this.settled.add(file);
         back++;
       } catch {
         stayed++;
@@ -360,7 +583,7 @@ export default class NoteMoverRulesPlugin extends Plugin {
   }
 
   private async auto(file: TFile) {
-    if (!this.settings.autoMove || this.undone.has(file) || !this.app.vault.getFileByPath(file.path)) return;
+    if (!this.settings.autoMove || this.settled.has(file) || !this.app.vault.getFileByPath(file.path)) return;
     const taken = this.pathSet();
     const p = plan(this.noteInfo(file), this.settings.rules, { excluded: this.settings.excluded, exists: (x) => taken.has(x.toLowerCase()), formatDate });
     if (p.status === 'move') {
@@ -373,6 +596,137 @@ export default class NoteMoverRulesPlugin extends Plugin {
       }
     }
   }
+}
+
+/** How many folders are proposed: as many as can be read at a glance. */
+const PROPOSED = 3;
+
+interface Proposal {
+  folder: string;
+  /** Why it is proposed. */
+  why: string;
+}
+
+interface Question {
+  /** The note's name. */
+  name: string;
+  /** Under the name: how the note starts, or that it is already with its kind. */
+  detail: string;
+  proposals: Proposal[];
+  /** The folder it is in, which the search leaves out. */
+  here: string;
+  /** Every folder of the vault. */
+  folders: string[];
+  /** Whether a folder that does not exist can be typed. Gives its path, or null when it is not valid. */
+  newFolder: ((typed: string) => string | null) | null;
+  /** When filing several: which one this is. The note can then be left where it is. */
+  progress: { number: number; count: number } | null;
+}
+
+/** The folder chosen, `skip` to leave the note, or null when the window was closed. */
+type Answer = { folder: string } | 'skip' | null;
+
+interface Row {
+  kind: 'proposal' | 'folder' | 'new' | 'skip';
+  folder: string;
+  why?: string;
+  key?: string;
+  match?: SearchResult;
+}
+
+class FileModal extends SuggestModal<Row> {
+  private answer: Answer = null;
+  /** Whether a key alone files the note. Not where folders are called `1 Projects`: there a digit may be the start of a search, and Enter is needed. */
+  private atOnce: boolean;
+
+  constructor(
+    app: App,
+    private question: Question,
+    private done: (answer: Answer) => void,
+  ) {
+    super(app);
+    const { name, detail, proposals, progress } = question;
+    this.limit = 50;
+    this.modalEl.addClass('note-mover-rules-file');
+    this.atOnce = !question.folders.some((f) => /(?:^|\/)[0-3]/.test(f));
+    const keys = proposals.map((_, i) => i + 1).join(', ');
+    this.setPlaceholder(
+      proposals.length === 0
+        ? tr('file.placeholderNone')
+        : Platform.isMobile
+          ? tr('file.placeholderTap')
+          : tr(this.atOnce ? 'file.placeholder' : 'file.placeholderEnter', { keys }),
+    );
+    this.emptyStateText = tr('file.noFolder');
+
+    const head = createDiv({ cls: 'note-mover-rules-file-head' });
+    const title = head.createDiv({ cls: 'note-mover-rules-file-title' });
+    title.createSpan({ text: name, cls: 'note-mover-rules-file-name' });
+    if (progress) title.createSpan({ text: tr('file.progress', progress), cls: 'note-mover-rules-file-progress' });
+    if (detail) head.createDiv({ text: detail, cls: 'note-mover-rules-file-detail' });
+    this.modalEl.prepend(head);
+
+    this.inputEl.addEventListener('keydown', (evt) => {
+      // With something typed, a digit is part of a folder's name; a key held down is not a second answer.
+      if (!this.atOnce || evt.repeat || this.inputEl.value !== '' || evt.isComposing || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+      const row = this.rows().find((r) => r.key === evt.key);
+      if (!row) return;
+      evt.preventDefault();
+      this.selectSuggestion(row, evt);
+    });
+  }
+
+  private rows(): Row[] {
+    const rows: Row[] = this.question.proposals.map((p, i) => ({ kind: 'proposal', folder: p.folder, why: p.why, key: String(i + 1) }));
+    if (this.question.progress) rows.push({ kind: 'skip', folder: '', key: '0' });
+    return rows;
+  }
+
+  getSuggestions(query: string): Row[] {
+    const typed = query.trim();
+    if (typed === '') return this.rows();
+    const search = prepareFuzzySearch(typed);
+    const found: Row[] = [];
+    const { folders, here } = this.question;
+    for (const folder of folders) {
+      if (folder === here) continue;
+      const match = search(folder || tr('place.rootShort'));
+      if (match) found.push({ kind: 'folder', folder, match });
+    }
+    found.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0));
+    const fresh = this.question.newFolder?.(typed);
+    const taken = (folder: string) => folders.some((f) => f.toLowerCase() === folder.toLowerCase());
+    if (fresh && !taken(fresh)) found.splice(this.limit - 1, Infinity, { kind: 'new', folder: fresh });
+    // `1` and Enter, where a digit alone does not file.
+    return [...this.rows().filter((r) => r.key === typed), ...found];
+  }
+
+  renderSuggestion(row: Row, el: HTMLElement): void {
+    el.addClass('note-mover-rules-file-row');
+    if (row.key) el.createEl('kbd', { text: row.key, cls: 'note-mover-rules-file-key' });
+    const text = el.createDiv({ cls: 'note-mover-rules-file-text' });
+    const main = text.createDiv({ cls: 'note-mover-rules-file-folder' });
+    const folder = row.folder || tr('place.rootShort');
+    if (row.kind === 'skip') main.setText(tr('file.skip'));
+    else if (row.kind === 'new') main.setText(tr('file.create', { folder }));
+    else if (row.match) renderResults(main, folder, row.match);
+    else main.setText(folder);
+    if (row.why) text.createDiv({ text: row.why, cls: 'note-mover-rules-file-why' });
+  }
+
+  onChooseSuggestion(row: Row): void {
+    this.answer = row.kind === 'skip' ? 'skip' : { folder: row.folder };
+  }
+
+  onClose(): void {
+    super.onClose();
+    // Obsidian closes the window first and says what was chosen afterwards.
+    window.setTimeout(() => this.done(this.answer), 0);
+  }
+}
+
+function askFolder(app: App, question: Question): Promise<Answer> {
+  return new Promise((resolve) => new FileModal(app, question, resolve).open());
 }
 
 /** The moves about to happen, each with a checkbox. Nothing moves until the button is pressed. */

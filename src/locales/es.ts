@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const es: Messages = {
+  'command.fileNote': 'Archivar esta nota donde están las parecidas',
+  'command.fileFolder': 'Archivar una a una las notas de esta carpeta',
   'command.moveActive': 'Mover esta nota según las reglas',
   'command.previewFolder': 'Previsualizar los movimientos de las notas de esta carpeta',
   'command.previewAll': 'Previsualizar los movimientos de todas las notas',
   'command.undo': 'Deshacer el último movimiento',
+  'menu.fileNote': 'Archivar donde están las parecidas',
+  'menu.fileFolder': 'Archivar las notas una a una',
   'menu.moveFolder': 'Mover notas según las reglas',
 
   'rule.type.tag': 'Etiqueta',
@@ -50,6 +54,23 @@ const es: Messages = {
   'problem.conflict': '«{name}»: ya hay una nota con ese nombre en {folder}.',
   'problem.folderMissing': '«{name}»: la carpeta {folder} no existe.',
   'problem.error': '«{name}»: {message}',
+
+  'file.placeholder': 'Pulsa {keys}, o escribe para buscar en todas las carpetas',
+  'file.placeholderEnter': '{keys} y Enter, o escribe para buscar en todas las carpetas',
+  'file.placeholderTap': 'Toca una carpeta, o escribe para buscar',
+  'file.placeholderNone': 'Aún no hay notas parecidas: escribe para buscar la carpeta',
+  'file.noFolder': 'No hay ninguna carpeta con ese nombre.',
+  'file.likeOne': 'Como «{a}»',
+  'file.likeTwo': 'Como «{a}» y «{b}»',
+  'file.byRule': 'Por tus reglas',
+  'file.alreadyHere': 'Las notas parecidas ya están en su carpeta, {folder}.',
+  'file.progress': '{number} de {count}',
+  'file.skip': 'Dejarla donde está',
+  'file.create': 'Crear la carpeta {folder}',
+  'notice.reading': 'Leyendo tus notas para compararlas…',
+  'notice.nothingToFile': 'No hay notas sueltas en esta carpeta.',
+  'notice.filedOne': '{count} nota archivada.',
+  'notice.filedMany': '{count} notas archivadas. «{command}» las devuelve una a una.',
 
   'example.line': 'Para «{name}»: {result}{note}',
   'example.mismatch': ' (la nota no coincide con esta regla)',

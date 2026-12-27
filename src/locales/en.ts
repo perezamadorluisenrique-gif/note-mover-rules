@@ -4,10 +4,14 @@
 // Generated from obsidian-dev/tools/i18n/catalogs/<plugin>.txt by catalogs.mjs.
 const en = {
   // Commands
+  'command.fileNote': 'File this note where similar notes are',
+  'command.fileFolder': 'File the notes in this folder one by one',
   'command.moveActive': 'Move this note by the rules',
   'command.previewFolder': 'Preview moves for the notes in this folder',
   'command.previewAll': 'Preview moves for every note',
   'command.undo': 'Undo the last move',
+  'menu.fileNote': 'File where similar notes are',
+  'menu.fileFolder': 'File notes one by one',
   'menu.moveFolder': 'Move notes by the rules',
 
   // Rule types
@@ -58,6 +62,24 @@ const en = {
   'problem.conflict': '“{name}”: a note with that name is already in {folder}.',
   'problem.folderMissing': '“{name}”: the folder {folder} does not exist.',
   'problem.error': '“{name}”: {message}',
+
+  // File this note
+  'file.placeholder': 'Press {keys}, or type to search every folder',
+  'file.placeholderEnter': '{keys} and Enter, or type to search every folder',
+  'file.placeholderTap': 'Tap a folder, or type to search them all',
+  'file.placeholderNone': 'No similar notes yet: type to search the folders',
+  'file.noFolder': 'No folder with that name.',
+  'file.likeOne': 'Like “{a}”',
+  'file.likeTwo': 'Like “{a}” and “{b}”',
+  'file.byRule': 'By your rules',
+  'file.alreadyHere': 'Notes like this one are already in its folder, {folder}.',
+  'file.progress': '{number} of {count}',
+  'file.skip': 'Leave it where it is',
+  'file.create': 'Create the folder {folder}',
+  'notice.reading': 'Reading your notes to compare them…',
+  'notice.nothingToFile': 'There are no notes right in this folder.',
+  'notice.filedOne': 'Filed {count} note.',
+  'notice.filedMany': 'Filed {count} notes. “{command}” takes them back one at a time.',
 
   // Settings example line
   'example.line': 'For “{name}”: {result}{note}',
