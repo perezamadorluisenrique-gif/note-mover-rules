@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const fr: Messages = {
+  'command.fileNote': 'Classer cette note avec les notes similaires',
+  'command.fileFolder': 'Classer une à une les notes de ce dossier',
   'command.moveActive': 'Déplacer cette note selon les règles',
   'command.previewFolder': 'Prévisualiser les déplacements des notes de ce dossier',
   'command.previewAll': 'Prévisualiser les déplacements de toutes les notes',
   'command.undo': 'Annuler le dernier déplacement',
+  'menu.fileNote': 'Classer avec les notes similaires',
+  'menu.fileFolder': 'Classer les notes une à une',
   'menu.moveFolder': 'Déplacer les notes selon les règles',
 
   'rule.type.tag': 'Étiquette',
@@ -50,6 +54,23 @@ const fr: Messages = {
   'problem.conflict': '« {name} » : une note de ce nom se trouve déjà dans {folder}.',
   'problem.folderMissing': '« {name} » : le dossier {folder} n’existe pas.',
   'problem.error': '« {name} » : {message}',
+
+  'file.placeholder': 'Appuyez sur {keys}, ou tapez pour chercher dans tous les dossiers',
+  'file.placeholderEnter': '{keys} puis Entrée, ou tapez pour chercher dans tous les dossiers',
+  'file.placeholderTap': 'Touchez un dossier, ou tapez pour chercher',
+  'file.placeholderNone': 'Pas encore de notes similaires : tapez pour chercher un dossier',
+  'file.noFolder': 'Aucun dossier de ce nom.',
+  'file.likeOne': 'Comme « {a} »',
+  'file.likeTwo': 'Comme « {a} » et « {b} »',
+  'file.byRule': 'Selon vos règles',
+  'file.alreadyHere': 'Les notes similaires sont déjà dans son dossier, {folder}.',
+  'file.progress': '{number} sur {count}',
+  'file.skip': 'La laisser où elle est',
+  'file.create': 'Créer le dossier {folder}',
+  'notice.reading': 'Lecture de vos notes pour les comparer…',
+  'notice.nothingToFile': 'Aucune note directement dans ce dossier.',
+  'notice.filedOne': '{count} note classée.',
+  'notice.filedMany': '{count} notes classées. « {command} » les remet une à une.',
 
   'example.line': 'Pour « {name} » : {result}{note}',
   'example.mismatch': ' (la note ne correspond pas à cette règle)',

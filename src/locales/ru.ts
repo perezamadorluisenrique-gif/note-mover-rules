@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const ru: Messages = {
+  'command.fileNote': 'Положить эту заметку к похожим',
+  'command.fileFolder': 'Разложить заметки этой папки по одной',
   'command.moveActive': 'Переместить эту заметку по правилам',
   'command.previewFolder': 'Предпросмотр перемещений заметок в этой папке',
   'command.previewAll': 'Предпросмотр перемещений всех заметок',
   'command.undo': 'Отменить последнее перемещение',
+  'menu.fileNote': 'Положить к похожим заметкам',
+  'menu.fileFolder': 'Разложить заметки по одной',
   'menu.moveFolder': 'Переместить заметки по правилам',
 
   'rule.type.tag': 'Тег',
@@ -50,6 +54,23 @@ const ru: Messages = {
   'problem.conflict': '«{name}»: в {folder} уже есть заметка с таким именем.',
   'problem.folderMissing': '«{name}»: папки {folder} не существует.',
   'problem.error': '«{name}»: {message}',
+
+  'file.placeholder': 'Нажмите {keys} или введите текст для поиска по всем папкам',
+  'file.placeholderEnter': '{keys} и Enter или введите текст для поиска по всем папкам',
+  'file.placeholderTap': 'Коснитесь папки или введите текст для поиска',
+  'file.placeholderNone': 'Похожих заметок пока нет: введите текст для поиска папки',
+  'file.noFolder': 'Папки с таким именем нет.',
+  'file.likeOne': 'Как «{a}»',
+  'file.likeTwo': 'Как «{a}» и «{b}»',
+  'file.byRule': 'По вашим правилам',
+  'file.alreadyHere': 'Похожие заметки уже лежат в её папке: {folder}.',
+  'file.progress': '{number} из {count}',
+  'file.skip': 'Оставить на месте',
+  'file.create': 'Создать папку {folder}',
+  'notice.reading': 'Чтение заметок для сравнения…',
+  'notice.nothingToFile': 'Прямо в этой папке заметок нет.',
+  'notice.filedOne': 'Разложено заметок: {count}.',
+  'notice.filedMany': 'Разложено заметок: {count}. «{command}» возвращает их по одной.',
 
   'example.line': 'Для «{name}»: {result}{note}',
   'example.mismatch': ' (заметка не подходит под это правило)',

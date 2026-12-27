@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const zh: Messages = {
+  'command.fileNote': '将此笔记归入相似笔记所在的文件夹',
+  'command.fileFolder': '逐一归类此文件夹中的笔记',
   'command.moveActive': '按规则移动此笔记',
   'command.previewFolder': '预览此文件夹中笔记的移动',
   'command.previewAll': '预览所有笔记的移动',
   'command.undo': '撤销上一次移动',
+  'menu.fileNote': '归入相似笔记所在的文件夹',
+  'menu.fileFolder': '逐一归类笔记',
   'menu.moveFolder': '按规则移动笔记',
 
   'rule.type.tag': '标签',
@@ -50,6 +54,23 @@ const zh: Messages = {
   'problem.conflict': '“{name}”：{folder}中已有同名笔记。',
   'problem.folderMissing': '“{name}”：文件夹 {folder} 不存在。',
   'problem.error': '“{name}”：{message}',
+
+  'file.placeholder': '按 {keys}，或输入以搜索所有文件夹',
+  'file.placeholderEnter': '{keys} 加 Enter，或输入以搜索所有文件夹',
+  'file.placeholderTap': '点按文件夹，或输入以搜索全部',
+  'file.placeholderNone': '暂无相似笔记：输入以搜索文件夹',
+  'file.noFolder': '没有该名称的文件夹。',
+  'file.likeOne': '类似“{a}”',
+  'file.likeTwo': '类似“{a}”和“{b}”',
+  'file.byRule': '根据你的规则',
+  'file.alreadyHere': '相似的笔记已经在它所在的文件夹 {folder} 中。',
+  'file.progress': '第 {number} 个，共 {count} 个',
+  'file.skip': '保留在原处',
+  'file.create': '创建文件夹 {folder}',
+  'notice.reading': '正在读取笔记以进行比较…',
+  'notice.nothingToFile': '此文件夹中没有直接存放的笔记。',
+  'notice.filedOne': '已归类 {count} 条笔记。',
+  'notice.filedMany': '已归类 {count} 条笔记。“{command}”可逐条还原。',
 
   'example.line': '对于“{name}”：{result}{note}',
   'example.mismatch': ' （该笔记不匹配此规则）',

@@ -1,7 +1,7 @@
 {
   "name": "note-mover-rules",
-  "version": "0.3.0",
-  "description": "Note Mover Rules for Obsidian - Move notes into folders by ordered rules on tags, properties, titles and paths, with a preview before any bulk move.",
+  "version": "0.4.0",
+  "description": "Note Mover Rules for Obsidian - File a note where similar notes are with one key, or move notes by ordered rules on tags, properties, titles and paths, with a preview before any bulk move.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

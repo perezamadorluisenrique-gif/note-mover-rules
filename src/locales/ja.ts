@@ -1,10 +1,14 @@
 import type { Messages } from '../i18n.ts';
 
 const ja: Messages = {
+  'command.fileNote': 'このノートを似たノートのあるフォルダーに移動',
+  'command.fileFolder': 'このフォルダーのノートを1つずつ整理',
   'command.moveActive': 'このノートをルールに従って移動',
   'command.previewFolder': 'このフォルダー内のノートの移動をプレビュー',
   'command.previewAll': 'すべてのノートの移動をプレビュー',
   'command.undo': '直前の移動を元に戻す',
+  'menu.fileNote': '似たノートのあるフォルダーに移動',
+  'menu.fileFolder': 'ノートを1つずつ整理',
   'menu.moveFolder': 'ルールに従ってノートを移動',
 
   'rule.type.tag': 'タグ',
@@ -50,6 +54,23 @@ const ja: Messages = {
   'problem.conflict': '「{name}」：{folder} に同じ名前のノートがすでにあります。',
   'problem.folderMissing': '「{name}」：フォルダー {folder} がありません。',
   'problem.error': '「{name}」：{message}',
+
+  'file.placeholder': '{keys} を押すか、入力してすべてのフォルダーを検索',
+  'file.placeholderEnter': '{keys} と Enter、または入力してすべてのフォルダーを検索',
+  'file.placeholderTap': 'フォルダーをタップ、または入力して検索',
+  'file.placeholderNone': '似たノートはまだありません。入力してフォルダーを検索',
+  'file.noFolder': 'その名前のフォルダーはありません。',
+  'file.likeOne': '「{a}」に似ています',
+  'file.likeTwo': '「{a}」「{b}」に似ています',
+  'file.byRule': '設定したルールによる',
+  'file.alreadyHere': '似たノートは、すでに今のフォルダー（{folder}）にあります。',
+  'file.progress': '{number} / {count}',
+  'file.skip': '今の場所に残す',
+  'file.create': 'フォルダー {folder} を作成',
+  'notice.reading': '比較のためノートを読み込んでいます…',
+  'notice.nothingToFile': 'このフォルダーの直下にノートはありません。',
+  'notice.filedOne': '{count} 件のノートを整理しました。',
+  'notice.filedMany': '{count} 件のノートを整理しました。「{command}」で1件ずつ戻せます。',
 
   'example.line': '「{name}」の場合：{result}{note}',
   'example.mismatch': ' （このノートはこのルールに一致しません）',

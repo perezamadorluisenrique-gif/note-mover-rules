@@ -1,12 +1,28 @@
 # Note Mover Rules
 
-Move notes into folders by ordered rules on tags, properties, titles and paths, with a preview before any bulk move.
+File notes into the right folder: one key, from where similar notes already are, or by rules on tags, properties, titles and paths.
 
 ![The preview: four notes from the inbox ready to move to Recipes, Journal and Archive, one note that stays because a note with that name is already there](https://raw.githubusercontent.com/perezamadorluisenrique-gif/note-mover-rules/main/docs/preview.png)
 
-Write the rules once and let them file your notes. Nothing moves until you ask (or turn on automatic moving), a bulk move shows you every move first, and every move can be undone.
+Nothing moves until you ask (or turn on automatic moving), a bulk move shows you every move first, and every move can be undone.
 
 **Interface languages:** English, 简体中文, 日本語, 한국어, Español, Deutsch, Français, Português (Brasil) and Русский, following Obsidian's language setting. A translation that reads wrong? [Open an issue](https://github.com/perezamadorluisenrique-gif/note-mover-rules/issues/new/choose) with the text and what it should say.
+
+## File a note with one key, without rules
+
+Run **File this note where similar notes are**. The plugin compares the note with the rest of your vault and proposes up to three folders, each with the notes that made it think so. Press **1**, **2** or **3**. (If your folders start with a number, such as `1 Projects`, the key waits for **Enter**, so that you can also type it to search.)
+
+![A note called Garlic soup and three proposed folders: Cook, because it is like Garlic bread and Lentil soup, then two more](https://raw.githubusercontent.com/perezamadorluisenrique-gif/note-mover-rules/main/docs/file-note.png)
+
+- None of them is right? Type to search every folder, or to create one.
+- An inbox to empty? **File the notes in this folder one by one** goes through it: each note with how it starts and its folders. **0** leaves a note where it is, and Escape stops.
+- It looks at titles (and their shape: `2026-12-03 Call` resembles other dated notes), tags, properties, headings, links and text. Notes in your excluded folders have no say, and the folder where Obsidian puts new notes is never proposed.
+- If one of your rules matches the note, its folder comes first.
+- Every move can be undone, and a note you filed by hand is not moved by a rule until you restart Obsidian.
+
+How good is it? On 32 public vaults and collections of notes, hiding where each note was, the right folder came first for about 3 of every 4 notes and was among the three for almost 9 of 10. Notes that open a new topic are harder: on moves people had really made, it was first 6 times out of 10. That is why it asks instead of moving on its own.
+
+There is no AI and nothing to train: it reads your notes the first time you use it each session, keeps the comparison in memory, and saves nothing.
 
 ## Rules
 
@@ -53,12 +69,14 @@ For example, `Journal/{{date:YYYY/MM}}` sends a note created in October 2026 to 
 
 | Command | What it does |
 |---|---|
+| File this note where similar notes are | Proposes up to three folders for the open note; one key moves it. |
+| File the notes in this folder one by one | The same for each note right in the open note's folder, one after another. |
 | Move this note by the rules | Moves the open note now, or tells you why it stays. |
 | Preview moves for the notes in this folder | Lists every move for the notes in the open note's folder (subfolders included) with a checkbox for each. Nothing moves until you press the button. |
 | Preview moves for every note | The same for the whole vault. |
-| Undo the last move | Puts the last batch back; run it again to step back through earlier batches (the last 20). A note that was moved again or whose old place is taken stays where it is. |
+| Undo the last move | Puts the last batch back; run it again to step back through earlier batches (the last 500). A note that was moved again or whose old place is taken stays where it is. |
 
-There is also a **Move notes by the rules** item in the file explorer's folder menu.
+The file explorer's menu also has **File where similar notes are** on a note, and **File notes one by one** and **Move notes by the rules** on a folder.
 
 Moves use Obsidian's own rename, so links to the moved notes update as usual. Turn on **Automatically update internal links** in Settings → Files and links first: otherwise Obsidian asks about links once per note that has links to it, after each move. The preview warns you when it is off.
 
@@ -72,7 +90,7 @@ The rules work the same way (first match wins, a tag or a title regular expressi
 
 ## Privacy
 
-It reads your notes' tags, properties and names to match rules and moves files inside your vault. It makes no network requests and sends nothing anywhere.
+It reads your notes' tags, properties and names to match rules, and their text to find similar notes when you ask where a note goes, and moves files inside your vault. It makes no network requests and sends nothing anywhere.
 
 ## Installation
 
