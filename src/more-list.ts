@@ -2,7 +2,10 @@
 import type { MorePick } from './more-link.ts';
 
 export const PICKS: readonly MorePick[] = [
+	{ id: "random-note-filters", name: "Random Note Filters", desc: "Open a random note, filtered." },
 	{ id: "folder-counts", name: "Folder Counts", desc: "Note counts on every folder in the explorer." },
-	{ id: "note-reading-time", name: "Note Reading Time", desc: "Reading time in the status bar." },
 	{ id: "update-radar", name: "Update Radar", desc: "Background check for plugin updates." },
 ];
+
+/** The page of the last row of the settings block (Pro page or shop), or null for none. */
+export const PRO_PAGE: string | null = 'https://plugins.bolsterfy.com/obsidian-plugins?ref=more-note-mover-rules';
