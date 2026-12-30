@@ -1,9 +1,9 @@
 {
   "id": "note-mover-rules",
   "name": "Note Mover Rules",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "minAppVersion": "1.6.6",
-  "description": "File a note where similar notes are with one key, or move notes by ordered rules on tags, properties, titles and paths, with a preview before any bulk move.",
+  "description": "Empty your inbox one key at a time: it shows each note, proposes the folder where similar notes already are, and you press 1. Or write rules by tag, property or title. Bulk moves are shown first, and every move can be undone.",
   "author": "Siulved54",
   "authorUrl": "https://github.com/perezamadorluisenrique-gif",
   "isDesktopOnly": false

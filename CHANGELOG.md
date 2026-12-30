@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.5.1
+
+- Settings: a last row in the list of other plugins opens my shop. This plugin stays free and has no paid version.
+
 ## 0.5.0
 
 - **File this note where similar notes are** is right first time more often. It now also remembers where you filed the last notes from the same folder, with its own command or by dragging them, and looks at which folders you are working in, at folders named after a year or a month, and at folder names that appear in the title. On moves people had really made in public vaults, the first folder was the right one 78 % of the time, up from 46 %.
